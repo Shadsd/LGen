@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <title>Генератор паролей | Уведомления в шторку</title>
+    <link rel="stylesheet" href="style.css">
+    <link rel="manifest" href="manifest.json">
+    <meta name="theme-color" content="#667eea">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="PassGen">
+    
+    <style>
+        @keyframes slideUp {
+            from { transform: translateY(100px); opacity: 0; }
+            to { transform: translateY(0); opacity: 1; }
+        }
+        @keyframes slideDown {
+            from { transform: translateY(0); opacity: 1; }
+            to { transform: translateY(100px); opacity: 0; }
+        }
+    </style>
+</head>
+<body>
+    <div class="app-container">
+        <div class="status-bar"></div>
+        
+        <div class="header">
+            <div class="icon">🔐</div>
+            <h1>Генератор паролей</h1>
+            <p class="subtitle">С уведомлениями в шторку</p>
+        </div>
+        
+        <div class="main-content">
+            <div class="password-section">
+                <div class="password-wrapper">
+                    <input type="text" id="password" readonly placeholder="Нажмите ✨">
+                    <button id="copyBtn" class="copy-btn">📋</button>
+                </div>
+                <div id="strengthIndicator" class="strength-indicator"></div>
+            </div>
+            
+            <div class="settings-section">
+                <div class="length-control">
+                    <div class="length-header">
+                        <label>Длина пароля</label>
+                        <span id="lengthValue" class="length-value">12</span>
+                    </div>
+                    <input type="range" id="length" min="6" max="32" value="12" class="slider">
+                </div>
+                
+                <div class="options-grid">
+                    <button class="option-btn active" data-option="uppercase">A-Z</button>
+                    <button class="option-btn active" data-option="lowercase">a-z</button>
+                    <button class="option-btn active" data-option="numbers">0-9</button>
+                    <button class="option-btn active" data-option="symbols">!@#$</button>
+                </div>
+            </div>
+            
+            <button id="generateBtn" class="generate-main-btn">
+                ✨ Сгенерировать пароль
+            </button>
+            
+            <div id="installContainer" style="display: none;">
+                <button id="installButton" class="install-app-btn">📲 Установить приложение</button>
+            </div>
+            
+            <!-- Блок уведомлений с подробным статусом -->
+            <div class="notification-card" id="notificationCard">
+                <div class="notification-header">
+                    <span class="bell-icon">🔔</span>
+                    <span>Push-уведомления</span>
+                </div>
+                <div id="notificationStatus" class="notification-status-text">⏳ Проверка...</div>
+                <button id="enableNotificationsBtn" class="enable-notify-btn">🔔 Включить уведомления</button>
+                <div id="notificationHelp" class="notification-help" style="display: none; margin-top: 10px; font-size: 11px; color: #666;">
+                    ⚠️ Для получения уведомлений:<br>
+                    1. Установите приложение (кнопка выше)<br>
+                    2. Разрешите уведомления<br>
+                    3. Перезапустите приложение
+                </div>
+            </div>
+            
+            <div class="history-section">
+                <div class="history-header">
+                    <h3>📜 История</h3>
+                    <button id="clearHistoryBtn" class="clear-btn">🗑️</button>
+                </div>
+                <div id="historyList" class="history-list">
+                    <div class="empty-history">Нет паролей</div>
+                </div>
+            </div>
+        </div>
+        
+        <div class="footer">
+            <p class="credit">🔒 Безопасная генерация</p>
+        </div>
+    </div>
+    
+    <script src="script.js"></script>
+    
+    <script>
+        // Регистрация Service Worker и обработка установки
+        let deferredPrompt;
+        
+        window.addEventListener('beforeinstallprompt', (e) => {
+            e.preventDefault();
+            deferredPrompt = e;
+            document.getElementById('installContainer').style.display = 'block';
+        });
+        
+        document.getElementById('installButton')?.addEventListener('click', async () => {
+            if (deferredPrompt) {
+                deferredPrompt.prompt();
+                const { outcome } = await deferredPrompt.userChoice;
+                if (outcome === 'accepted') {
+                    console.log('Приложение установлено');
+                    document.getElementById('installContainer').style.display = 'none';
+                    setTimeout(() => {
+                        alert('✅ Приложение установлено! Теперь перезапустите его с рабочего стола для получения уведомлений.');
+                    }, 1000);
+                }
+                deferredPrompt = null;
+            }
+        });
+        
+        // Регистрация Service Worker
+        if ('serviceWorker' in navigator) {
+            window.addEventListener('load', () => {
+                navigator.serviceWorker.register('/sw.js')
+                    .then(reg => console.log('SW зарегистрирован:', reg))
+                    .catch(err => console.log('SW ошибка:', err));
+            });
+        }
+    </script>
+</body>
+</html>
